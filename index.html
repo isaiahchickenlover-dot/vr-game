@@ -135,15 +135,19 @@ button {
     </a-camera>
 
     <!-- VR CONTROLLERS -->
-    <a-entity id="leftHand"
-      laser-controls="hand: left"
-      raycaster="showLine: false">
-    </a-entity>
+    <a<!-- LEFT HAND -->
+<a-entity id="leftHand"
+  hand-controls="hand: left"
+  handModelStyle="lowPoly"
+  color="#168cff">
+</a-entity>
 
-    <a-entity id="rightHand"
-      laser-controls="hand: right"
-      raycaster="showLine: false">
-    </a-entity>
+<!-- RIGHT HAND -->
+<a-entity id="rightHand"
+  hand-controls="hand: right"
+  handModelStyle="lowPoly"
+  color="#168cff">
+</a-entity>
 
   </a-entity>
 
