@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Gorilla Tag Monster + AI Buddy VR</title>
+    <script src="https://aframe.io"></script>
+  </head>
+  <body>
+    <a-scene cursor="rayOrigin: mouse" raycaster="objects: .clickable">
+      
+      <!-- Forest Sky & Ground -->
+      <a-sky color="#1b263b"></a-sky>
+      <a-plane position="0 0 0" rotation="-90 0 0" width="60" height="60" color="#2d6a4f"></a-plane>
+
+      <!-- Lighting -->
+      <a-light type="ambient" color="#ffffff" intensity="0.5"></a-light>
+      <a-light type="directional" position="5 10 5" intensity="0.8"></a-light>
+
+      <!-- Gorilla Tag Style Trees & Climbable Platforms -->
+      <a-cylinder position="-6 3 -8" radius="0.8" height="6" color="#5c4033"></a-cylinder>
+      <a-cone position="-6 7 -8" radius-bottom="3" height="4" color="#1b4332"></a-cone>
+
+      <a-cylinder position="7 3 -10" radius="0.8" height="6" color="#5c4033"></a-cylinder>
+      <a-cone position="7 7 -10" radius-bottom="3" height="4" color="#1b4332"></a-cone>
+
+      <a-cylinder position="-8 3 6" radius="0.8" height="6" color="#5c4033"></a-cylinder>
+      <a-cone position="-8 7 6" radius-bottom="3" height="4" color="#1b4332"></a-cone>
+
+      <!-- Jungle Platforms -->
+      <a-box position="0 1.2 -6" width="4" height="0.3" depth="4" color="#7f5539"></a-box>
+      <a-box position="4 2.5 -8" width="3" height="0.3" depth="3" color="#7f5539"></a-box>
+
+      <!-- THE MONSTER (Chases You!) -->
+      
+        <a-box width="1.6" height="2.4" depth="1.2" color="#9b0000"></a-box>
+        <!-- Glowing Eyes -->
+        <a-sphere position="-0.4 0.6 0.65" radius="0.18" color="#ffff00"></a-sphere>
+        <a-sphere position="0.4 0.6 0.65" radius="0.18" color="#ffff00"></a-sphere>
+        <!-- Long Gorilla Arms -->
+        <a-box position="-1.1 -0.2 0.3" width="0.4" height="2.2" depth="0.4" color="#660000"></a-box>
+        <a-box position="1.1 -0.2 0.3" width="0.4" height="2.2" depth="0.4" color="#660000"></a-box>
+      
+
+      <!-- AI BUDDY (Floating ChatGPT/Gemini Orb) -->
+      
+        <a-sphere radius="0.45" color="#00f2fe" emissive="#0077b6" emissive-intensity="0.5"></a-sphere>
+        <a-ring radius-inner="0.55" radius-outer="0.65" color="#ffffff" rotation="45 0 0"
+                animation="property: rotation; to: 45 360 0; dur: 4000; loop: true"></a-ring>
+        <a-text id="ai-speech" value="AI Buddy: Tap me to talk! Watch out for the Monster!" 
+                position="0 0.9 0" align="center" color="#00f2fe" width="4.5"></a-text>
+      
+
+      <!-- Player Camera + Controls + Gorilla Push Movement -->
+      
+        <a-camera id="player-cam" look-controls wasd-controls position="0 1.6 0">
+          <!-- HUD Text -->
+          <a-text id="status-text" value="Survive! Tap screen or pull VR trigger to Gorilla-Boost!" 
+                  position="0 0.6 -1.5" align="center" color="#ffffff" width="2.2"></a-text>
+        </a-camera>
+        
+        
+      
+
+    </a-scene>
+
+    <script>
+      const playerRig = document.querySelector('#player-rig');
+      const playerCam = document.querySelector('#player-cam');
+      const monster = document.querySelector('#monster');
+      const aiBuddy = document.querySelector('#ai-buddy');
+      const aiSpeech = document.querySelector('#ai-speech');
+      const statusText = document.querySelector('#status-text');
+
+      let gameOver = false;
+      let surviveTime = 0;
+
+      // AI Lines (ChatGPT + Gemini style)
+      const aiLines = [
+        "AI: Keep moving! Don't let him tag you!",
+        "AI: Use your Gorilla Boost to launch forward!",
+        "AI: Pro tip: Juke around the trees!",
+        "AI: He's right behind you—RUN!",
+        "AI: I calculated a 99% chance you need to run faster!",
+        "AI: Nice juke! Keep surviving!"
+      ];
+
+      // Click/Trigger on AI Buddy to make it talk
+      aiBuddy.addEventListener('click', () => {
+        const randomLine = aiLines[Math.floor(Math.random() * aiLines.length)];
+        aiSpeech.setAttribute('value', randomLine);
+      });
+
+      // Gorilla Push / Boost forward when clicking or pulling VR trigger
+      window.addEventListener('click', (e) => {
+        if (gameOver) {
+          // Reset game on click after tagged
+          gameOver = false;
+          surviveTime = 0;
+          monster.setAttribute('position', '0 1.5 -18');
+          playerRig.setAttribute('position', '0 0 4');
+          statusText.setAttribute('value', 'Survive! Tap/Trigger to Gorilla-Boost!');
+          statusText.setAttribute('color', '#ffffff');
+          return;
+        }
+
+        // Launch player forward in the direction they are looking
+        const dir = new THREE.Vector3();
+        playerCam.object3D.getWorldDirection(dir);
+        dir.y = 0;
+        dir.normalize();
+
+        const pos = playerRig.getAttribute('position');
+        pos.x -= dir.x * 2.2;
+        pos.z -= dir.z * 2.2;
+        
+        // Keep inside arena bounds
+        pos.x = Math.max(-25, Math.min(25, pos.x));
+        pos.z = Math.max(-25, Math.min(25, pos.z));
+        playerRig.setAttribute('position', pos);
+      });
+
+      // Main Game Loop (Monster Chase + AI Following + Timer)
+      setInterval(() => {
+        if (gameOver) return;
+
+        surviveTime += 0.05;
+        const pPos = playerRig.getAttribute('position');
+        const mPos = monster.getAttribute('position');
+
+        // Move Monster toward Player
+        const dx = pPos.x - mPos.x;
+        const dz = pPos.z - mPos.z;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+
+        if (dist > 0.1) {
+          const speed = 0.14; // Monster speed
+          mPos.x += (dx / dist) * speed;
+          mPos.z += (dz / dist) * speed;
+          monster.setAttribute('position', mPos);
+
+          // Make Monster look at player
+          const angle = Math.atan2(dx, dz) * (180 / Math.PI);
+          monster.setAttribute('rotation', `0 ${angle} 0`);
+        }
+
+        // Make AI Buddy float near the player
+        aiBuddy.setAttribute('position', `${pPos.x + 1.8} 2.2 ${pPos.z - 2.5}`);
+
+        // AI automatic warning when Monster is close
+        if (dist < 5 && Math.random() < 0.05) {
+          aiSpeech.setAttribute('value', "AI WARNING: MONSTER IS CLOSE!");
+        }
+
+        // Check if Monster tagged the player
+        if (dist < 1.8) {
+          gameOver = true;
+          statusText.setAttribute('value', `TAGGED! Survived ${surviveTime.toFixed(1)}s. Tap/Trigger to restart!`);
+          statusText.setAttribute('color', '#ff2a85');
+          aiSpeech.setAttribute('value', "AI: Oof, you got tagged! Tap to play again.");
+        } else {
+          statusText.setAttribute('value', `Time: ${surviveTime.toFixed(1)}s | Tap/Trigger to Gorilla-Boost!`);
+        }
+      }, 50);
+    </script>
+  </body>
+</html>
